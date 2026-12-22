@@ -1,0 +1,6 @@
+<th:block th:if="${albums}">
+	<div th:replace="~{component/grid :: pagination(${albums}, ${q})}" />
+	<div th:replace="~{component/grid :: albums(${albums})}" />
+	<div th:replace="~{component/grid :: pagination(${albums}, ${q})}" />
+	<div th:replace="~{component/grid :: genres(${genres}, ${q})}" />
+</th:block>

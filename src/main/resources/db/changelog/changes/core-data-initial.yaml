@@ -1,0 +1,7 @@
+databaseChangeLog:
+- changeSet:
+      id: 2
+      author: arvat
+      changes:
+      - sql:
+          sql: INSERT INTO role (name) VALUES ('UPLOAD_TRACKS'), ('UPLOAD_COVER'), ('USERS')

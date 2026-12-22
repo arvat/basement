@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+	<meta content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0' name='viewport' />
+	<title th:text="#{applicationName}" />
+	<link rel="preload" th:href="@{/css/LeagueGothic-Regular.woff2}" as="font" type="font/woff2" crossorigin="anonymous"/>
+	<script th:src="@{/js/jquery-3.7.1.min.js}"></script>
+	<link rel="stylesheet" href="/css/style.css?v=3" type="text/css"/>
+</head>
+<body th:attr="id=${currentUser?.theme == 1 ? 'theme-light' : null}">
+	<div id="app-shell" sec:authorize="isAuthenticated()">
+		<div id="sidebar-backdrop"></div>
+		<div id="app-row">
+			<aside id="sidebar">
+				<h1 th:text="#{applicationName}"/>
+				<div th:replace="~{component/nav}"/>
+			</aside>
+			<div id="main">
+				<header id="topbar">
+					<div th:replace="~{component/topbar}"/>
+				</header>
+				<main id="content">
+					<div th:replace="~{${page} ? 'page/' + ${page} : 'page/404'}"/>
+				</main>
+			</div>
+		</div>
+		<footer id="player-bar" th:unless="${page == 'settings' OR page == 'users' OR page == 'user' OR page == 'upload'}">
+			<div th:replace="~{component/player}"/>
+		</footer>
+	</div>
+	<div id="auth-shell" sec:authorize="isAnonymous()">
+		<div id="auth-card">
+			<h1 th:text="#{applicationName}"/>
+			<div th:unless="${page == 'signin'}" th:replace="~{component/nav}"/>
+			<div th:replace="~{${page} ? 'page/' + ${page} : 'page/404'}"/>
+		</div>
+	</div>
+</body>
+</html>

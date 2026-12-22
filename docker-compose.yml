@@ -1,0 +1,18 @@
+services:
+
+  radio-app:
+    image: amazoncorretto:17-alpine
+    restart: always
+    mem_limit: 1g
+    volumes:
+      - ./app:/usr/src/app
+    working_dir: /usr/src/app
+    command: java -jar radio-2.4.jar
+    networks:
+      - default
+      - workgroup
+
+networks:
+  workgroup:
+    external: true
+

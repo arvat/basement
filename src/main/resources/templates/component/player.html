@@ -1,0 +1,268 @@
+<div class="player">
+	<audio id="audio-el" preload="metadata"></audio>
+
+	<div class="player-track">
+		<img id="player-cover" class="player-cover" alt="" width="56" height="56"
+			th:src="${currentUser?.theme == 1} ? @{/img/default-cover-light.jpg} : @{/img/default-cover.jpg}"/>
+		<div class="player-track-info">
+			<span id="player-title" class="player-title"></span>
+			<span id="player-artist" class="player-artist"></span>
+		</div>
+	</div>
+
+	<div class="player-controls">
+		<div class="player-buttons">
+			<button type="button" id="player-prev" class="player-btn" aria-label="Previous">
+				<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" fill="currentColor"/></svg>
+			</button>
+			<button type="button" id="player-play" class="player-btn player-btn-play" aria-label="Play">
+				<svg id="icon-play" viewBox="0 0 24 24" width="18" height="18"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+				<svg id="icon-pause" viewBox="0 0 24 24" width="18" height="18" style="display:none"><path d="M6 5h4v14H6zm8 0h4v14h-4z" fill="currentColor"/></svg>
+			</button>
+			<button type="button" id="player-next" class="player-btn" aria-label="Next">
+				<svg viewBox="0 0 24 24" width="22" height="22"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z" fill="currentColor"/></svg>
+			</button>
+		</div>
+		<div class="player-seek">
+			<span id="player-time-current" class="player-time">0:00</span>
+			<input type="range" id="player-seek-bar" class="player-seek-bar" min="0" max="0" value="0" step="0.1"/>
+			<span id="player-time-duration" class="player-time">0:00</span>
+		</div>
+	</div>
+
+	<div class="player-volume">
+		<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 10v4h4l5 5V5L7 10H3z" fill="currentColor"/></svg>
+		<input type="range" id="player-volume-bar" class="player-volume-bar" min="0" max="1" step="0.01" value="1"/>
+	</div>
+</div>
+
+<script th:inline="javascript">
+$(document).ready(function() {
+	var $audio = $("#audio-el");
+	var audio = $audio[0];
+	var $playBtn = $("#player-play");
+	var $iconPlay = $("#icon-play");
+	var $iconPause = $("#icon-pause");
+	var $seekBar = $("#player-seek-bar");
+	var $volumeBar = $("#player-volume-bar");
+	var $timeCurrent = $("#player-time-current");
+	var $timeDuration = $("#player-time-duration");
+	var $title = $("#player-title");
+	var $artist = $("#player-artist");
+	var $cover = $("#player-cover");
+	var defaultCoverUrl = $cover.attr("src");
+
+	var currentPlaylist = [];
+	var currentIndex = -1;
+	var currentAlbumId = null;
+	var seeking = false;
+	var queueAlbumId = /*[[${queueAlbumId}]]*/ null;
+
+	function formatTime(seconds) {
+		if (!isFinite(seconds) || seconds < 0) {
+			return "0:00";
+		}
+		var m = Math.floor(seconds / 60);
+		var s = Math.floor(seconds % 60);
+		return m + ":" + (s < 10 ? "0" : "") + s;
+	}
+
+	function updateMediaSessionMetadata(track) {
+		if (!("mediaSession" in navigator)) {
+			return;
+		}
+		var meta = (track && track.metaData) || {};
+		navigator.mediaSession.metadata = new MediaMetadata({
+			title: meta.title || "",
+			artist: meta.artist || "",
+			album: meta.album || "",
+			artwork: meta.coverUrl ? [{ src: meta.coverUrl, sizes: "200x200", type: "image/jpeg" }] : []
+		});
+	}
+
+	function loadTrack(index, autoplay) {
+		if (index < 0 || index >= currentPlaylist.length) {
+			return;
+		}
+		currentIndex = index;
+		var track = currentPlaylist[currentIndex];
+		var meta = track.metaData || {};
+		audio.src = track.url;
+		$title.text(meta.title || "");
+		$artist.text(meta.artist || "");
+		$cover.attr("src", meta.coverUrl || defaultCoverUrl);
+		updateMediaSessionMetadata(track);
+		$(".track-row").removeClass("track-playing");
+		if (currentAlbumId != null) {
+			$(".track-row[data-id='" + currentAlbumId + "'][data-index='" + currentIndex + "']").addClass("track-playing");
+		}
+		if (autoplay) {
+			audio.play();
+		}
+	}
+
+	function setPlaylist(tracks, startIndex, autoplay) {
+		currentPlaylist = tracks || [];
+		loadTrack(startIndex || 0, autoplay !== false);
+	}
+
+	function playPause() {
+		if (currentIndex === -1) {
+			if (queueAlbumId != null) {
+				playAlbumFrom(queueAlbumId, 0, null);
+			} else {
+				$.get("/albums/random", function (tracks) {
+					setPlaylist(tracks, 0);
+				});
+			}
+			return;
+		}
+		if (audio.paused) {
+			audio.play();
+		} else {
+			audio.pause();
+		}
+	}
+
+	function next() {
+		if (currentIndex + 1 < currentPlaylist.length) {
+			loadTrack(currentIndex + 1, true);
+		}
+	}
+
+	function prev() {
+		if (currentIndex > 0) {
+			loadTrack(currentIndex - 1, true);
+		}
+	}
+
+	$playBtn.on("click", playPause);
+	$("#player-next").on("click", next);
+	$("#player-prev").on("click", prev);
+
+	audio.addEventListener("play", function() {
+		$iconPlay.hide();
+		$iconPause.show();
+		if ("mediaSession" in navigator) {
+			navigator.mediaSession.playbackState = "playing";
+		}
+	});
+	audio.addEventListener("pause", function() {
+		$iconPlay.show();
+		$iconPause.hide();
+		if ("mediaSession" in navigator) {
+			navigator.mediaSession.playbackState = "paused";
+		}
+	});
+	audio.addEventListener("ended", next);
+
+	function updateSeekFill() {
+		var max = parseFloat($seekBar.attr("max")) || 0;
+		var value = parseFloat($seekBar.val()) || 0;
+		var percent = max > 0 ? (value / max) * 100 : 0;
+		$seekBar.css("background", "linear-gradient(to right, var(--accent) " + percent + "%, var(--bg-elevated-hover) " + percent + "%)");
+	}
+
+	function updateVolumeFill() {
+		var max = parseFloat($volumeBar.attr("max")) || 1;
+		var value = parseFloat($volumeBar.val()) || 0;
+		var percent = max > 0 ? (value / max) * 100 : 0;
+		$volumeBar.css("background", "linear-gradient(to right, var(--accent) " + percent + "%, var(--bg-elevated-hover) " + percent + "%)");
+	}
+
+	audio.addEventListener("loadedmetadata", function() {
+		$seekBar.attr("max", audio.duration || 0);
+		$timeDuration.text(formatTime(audio.duration));
+		updateSeekFill();
+	});
+
+	audio.addEventListener("timeupdate", function() {
+		if (seeking) {
+			return;
+		}
+		$seekBar.val(audio.currentTime);
+		$timeCurrent.text(formatTime(audio.currentTime));
+		updateSeekFill();
+	});
+
+	$seekBar.on("input", function() {
+		seeking = true;
+		$timeCurrent.text(formatTime(parseFloat($seekBar.val())));
+		updateSeekFill();
+	});
+	$seekBar.on("change", function() {
+		audio.currentTime = parseFloat($seekBar.val());
+		seeking = false;
+	});
+
+	$volumeBar.on("input", function() {
+		audio.volume = parseFloat($volumeBar.val());
+		updateVolumeFill();
+	});
+	updateVolumeFill();
+
+	// Step: iOS only grants lock-screen artwork/controls (and, more importantly,
+	// keeps the audio session from being suspended when the screen locks) to
+	// pages that register a Media Session with metadata + action handlers.
+	if ("mediaSession" in navigator) {
+		navigator.mediaSession.setActionHandler("play", function() {
+			audio.play();
+		});
+		navigator.mediaSession.setActionHandler("pause", function() {
+			audio.pause();
+		});
+		navigator.mediaSession.setActionHandler("stop", function() {
+			audio.pause();
+			audio.currentTime = 0;
+			navigator.mediaSession.playbackState = "none";
+		});
+		navigator.mediaSession.setActionHandler("previoustrack", prev);
+		navigator.mediaSession.setActionHandler("nexttrack", next);
+
+		// Keep the media session's playback state/position fresh: iOS uses this
+		// as the signal that audio is genuinely, actively playing and should not
+		// be suspended in the background, rather than relying on visibility alone.
+		setInterval(function() {
+			if (!audio.duration || !navigator.mediaSession.setPositionState) {
+				return;
+			}
+			try {
+				navigator.mediaSession.setPositionState({
+					duration: audio.duration,
+					position: Math.min(audio.currentTime || 0, audio.duration),
+					playbackRate: 1
+				});
+			} catch (e) {
+				// Ignore — some browsers reject a stale/out-of-range position.
+			}
+		}, 1000);
+	}
+
+	function playAlbumFrom(albumId, startIndex, $activeCover) {
+		audio.pause();
+		currentAlbumId = albumId;
+		$(".album-cover").removeClass("album-playing");
+		$.get("/albums/" + albumId, function (tracks) {
+			setPlaylist(tracks, startIndex || 0);
+			if ($activeCover) {
+				$activeCover.addClass("album-playing");
+			}
+		});
+	}
+
+	$(".album-play-btn").on("click", function(e) {
+		e.preventDefault();
+		playAlbumFrom($(this).data("id"), 0, $(this).closest(".album-cover"));
+	});
+
+	$(".track-row").on("click", function() {
+		playAlbumFrom($(this).data("id"), $(this).data("index"), null);
+	});
+
+	[#th:block th:if="${playRandom}"]
+		$.get("/albums/random", function (tracks) {
+			setPlaylist(tracks, 0);
+		});
+	[/th:block]
+});
+</script>

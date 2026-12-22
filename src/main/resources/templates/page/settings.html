@@ -1,0 +1,46 @@
+<p th:text="#{username} + ': ' + ${user.username}"/>
+<p>
+	<th:block th:text="#{invitationLink}"/>: <a class="active" th:href="@{'/signup?token=' + ${user.token}}" th:text="#{copyThisLink}"/>
+</p>
+<p>
+	<th:block th:text="#{deleteUser}"/>: <a class="active" th:href="@{'/settings/delete-user'}" onclick="return confirm('Are you sure you want to delete this user?')" th:text="#{confirm}"/>
+</p>
+<p th:if="${user.invitedBy}" th:text="#{invatedBy} + ': ' + ${user.invitedBy}"/>
+
+<h3 th:text="#{changePassword}"/>
+<form method="post" th:action="@{/settings/update-password}">
+	<div class="form-group">
+		<input type="password" th:placeholder="#{currentPassword}" name="current-password" autocomplete="current-password"/>
+		<p th:if="${request.getParameter('wrong-current-password')}" th:text="#{wrongCurrentPassword}"/>
+	</div>
+	<div class="form-group">
+		<input type="password" th:placeholder="#{newPassword}" name="new-password" autocomplete="new-password"/>
+	</div>
+    <div class="form-group">
+		<input type="password" th:placeholder="#{confirmNewPassword}" name="confirm-new-password" autocomplete="new-password"/>
+		<p th:if="${request.getParameter('password-not-match')}" th:text="#{wrongPassword}"/>
+	</div>
+    <div class="form-group">
+      	<input type="submit" th:value="#{submit}" />
+      	<p th:if="${request.getParameter('password-changed')}" th:text="#{passwordChanged}"/>
+    </div>
+</form>
+
+<h3 th:text="#{userProfile}"/>
+<form method="post" th:action="@{/settings/user-profile}">
+	<div class="form-group">
+		<label>
+			<input type="radio" name="theme" value="0" th:checked="${currentUser?.theme == 0}"/>
+			<th:block th:text="#{themeDark}"/>
+		</label>
+	</div>
+	<div class="form-group">
+		<label>
+			<input type="radio" name="theme" value="1" th:checked="${currentUser?.theme == 1}"/>
+			<th:block th:text="#{themeLight}"/>
+		</label>
+	</div>
+    <div class="form-group">
+      	<input type="submit" th:value="#{submit}" />
+    </div>
+</form>

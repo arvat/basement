@@ -1,0 +1,47 @@
+<p th:text="#{username} + ': ' + ${editedUser.username}"/>
+<p>
+	<span th:class="${editedUser.enabled} ? 'status-badge status-enabled' : 'status-badge status-disabled'"
+		th:text="${editedUser.enabled} ? #{enabled} : #{disabled}"></span>
+</p>
+
+<div class="temp-password-banner" th:if="${tempPassword}">
+	<p th:text="#{tempPasswordGenerated}"/>
+	<p><strong th:text="${tempPassword}"></strong></p>
+</div>
+
+<p th:if="${request.getParameter('self-action-denied')}" th:text="#{selfActionDenied}"/>
+
+<h3 th:text="#{accountStatus}"/>
+<form method="post" th:action="@{/users/{id}/status(id=${editedUser.id})}">
+	<div class="form-group">
+		<select name="enabled">
+			<option value="true" th:selected="${editedUser.enabled}" th:text="#{enabled}"></option>
+			<option value="false" th:selected="${!editedUser.enabled}" th:text="#{disabled}"></option>
+		</select>
+		<input type="submit" th:value="#{submit}"/>
+		<p th:if="${request.getParameter('status-updated')}" th:text="#{statusUpdated}"/>
+	</div>
+</form>
+
+<h3 th:text="#{resetPassword}"/>
+<form method="post" th:action="@{/users/{id}/reset-password(id=${editedUser.id})}" onsubmit="return confirm('Are you sure you want to reset this user\'s password?')">
+	<div class="form-group">
+		<input type="submit" th:value="#{resetPassword}"/>
+	</div>
+</form>
+
+<h3 th:text="#{userRoles}"/>
+<form method="post" th:action="@{/users/{id}/roles(id=${editedUser.id})}">
+	<div class="form-group" th:each="role : ${allRoles}">
+		<label>
+			<input type="checkbox" name="roles" th:value="${role.name}" th:checked="${editedUser.roles.contains(role)}"/>
+			<th:block th:if="${role.name == 'UPLOAD_TRACKS'}" th:text="#{roleUploadTracks}"/>
+			<th:block th:if="${role.name == 'UPLOAD_COVER'}" th:text="#{roleUploadCover}"/>
+			<th:block th:if="${role.name == 'USERS'}" th:text="#{roleUsers}"/>
+		</label>
+	</div>
+	<div class="form-group">
+		<input type="submit" th:value="#{submit}"/>
+		<p th:if="${request.getParameter('roles-updated')}" th:text="#{rolesUpdated}"/>
+	</div>
+</form>

@@ -1,0 +1,97 @@
+<th:block th:fragment="albums(source)">
+	<ul class="albums" th:if="${source != NULL && source.totalElements != 0}">
+		<li class="album-card" th:each="album : ${source}">
+			<div class="album-cover">
+				<a class="album-link" th:href="@{/albums/{id}/view(id=${album.id})}">
+					<img th:if="${album.coverResource}" th:alt="${album.title}" draggable="false" th:src="@{/resource/{id}.jpg(id=${album.coverResource?.id})}" width="200" height="200"/>
+					<th:block th:unless="${album.coverResource}">
+						<img th:if="${currentUser.theme == 0}" alt="default cover" draggable="false" th:src="@{/img/default-cover.jpg}" width="200" height="200"/>
+						<img th:if="${currentUser.theme == 1}" alt="default cover" draggable="false" th:src="@{/img/default-cover-light.jpg}" width="200" height="200"/>
+					</th:block>
+				</a>
+				<button type="button" class="album-play-overlay album-play-btn" th:attr="data-id=${album.id}" aria-label="Play">
+					<svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+				</button>
+			</div>
+			<a class="album-link album-meta" th:href="@{/albums/{id}/view(id=${album.id})}">
+				<span class="album-title" th:text="${album.title}"/>
+				<span class="album-artist" th:if="${album.artistName}" th:text="${album.artistName}"/>
+			</a>
+		</li>
+	</ul>
+	<div th:replace="~{component/grid :: isEmpty(${source})}" />
+</th:block>
+
+<th:block th:fragment="isEmpty(source)">
+	<p th:if="${source != NULL && source.totalElements == 0}" class="text-muted" th:text="#{emptyList}" />
+</th:block>
+
+<th:block th:fragment="pagination(source, searchCriteria)">
+	<nav th:if="${source != NULL && source.totalPages > 1}" aria-label="Page navigation" class="paging">
+		<th:block th:each="pageNumber : ${#numbers.sequence(1, source.totalPages)}">
+			<th:block class="page-item disabled" th:if="${pageNumber == 2 AND source.number > 2}">
+				<span>...</span>
+			</th:block>
+			<th:block th:if="${pageNumber == 1 OR pageNumber == source.totalPages OR (pageNumber - 1) == source.number OR pageNumber == source.number OR pageNumber == (source.number + 2)}">
+				<th:block th:if="${searchCriteria != NULL}">
+    				<a th:classappend="${(pageNumber - 1)==source.number} ? active" th:href="@{${servletPath} ('p'=${pageNumber}, 'q'=${searchCriteria})}" th:text="${pageNumber}"/>
+    			</th:block>
+    			<th:block th:if="${searchCriteria == NULL}">
+    				<th:block th:if="${currentGenreId != NULL}">
+    					<a th:classappend="${(pageNumber - 1)==source.number} ? active" th:href="@{${servletPath} ('p'=${pageNumber}, 'g'=${currentGenreId})}" th:text="${pageNumber}"/>
+    				</th:block>
+    				<th:block th:if="${currentGenreId == NULL}">
+    					<a th:classappend="${(pageNumber - 1)==source.number} ? active" th:href="@{${servletPath} ('p'=${pageNumber})}" th:text="${pageNumber}"/>
+    				</th:block>
+    			</th:block>
+    		</th:block>
+    		<th:block th:if="${pageNumber == (source.totalPages - 1) AND source.number < (source.totalPages - 3)}">
+    			<span>...</span>
+    		</th:block>
+    	</th:block>
+	</nav>
+</th:block>
+
+<th:block th:fragment="genres(source, searchCriteria)">
+	<div class="actions-bar" th:if="${source != NULL}">
+		<div class="genre-search">
+			<input type="text" id="genre-search-input" class="genre-search-input" list="genre-options" placeholder="Filter by genre…" autocomplete="off"/>
+			<datalist id="genre-options">
+				<option th:each="genre : ${source}" th:value="${genre.title}" th:attr="data-id=${genre.id}"></option>
+			</datalist>
+			<a th:if="${currentGenreId != NULL AND currentGenreId != 0}" class="genre-search-clear" th:href="@{${servletPath} ('g'=0)}" th:text="#{all}"/>
+		</div>
+	</div>
+
+	<script th:inline="javascript">
+	$(document).ready(function() {
+		var genreIdByTitle = {};
+		var genreTitleById = {};
+		$("#genre-options option").each(function() {
+			var id = $(this).data("id");
+			var title = $(this).val();
+			genreIdByTitle[title] = id;
+			genreTitleById[id] = title;
+		});
+
+		var servletPath = /*[[${servletPath}]]*/ "";
+		var currentGenreId = /*[[${currentGenreId}]]*/ null;
+		var $input = $("#genre-search-input");
+
+		if (currentGenreId != null && genreTitleById[currentGenreId] != null) {
+			$input.val(genreTitleById[currentGenreId]);
+		}
+
+		function navigateToGenre(title) {
+			var id = genreIdByTitle[title];
+			if (id != null) {
+				window.location = servletPath + "?g=" + id;
+			}
+		}
+
+		$input.on("input change", function() {
+			navigateToGenre($input.val());
+		});
+	});
+	</script>
+</th:block>

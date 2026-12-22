@@ -1,0 +1,184 @@
+<div class="upload-page">
+	<form method="post" th:action="@{/albums/upload}" th:attr="data-preview-url=@{/albums/upload/preview}" id="uploadForm" enctype="multipart/form-data" class="upload-dropzone">
+		<label for="uploadFilesInput" class="upload-dropzone-label">
+			<svg viewBox="0 0 24 24" width="32" height="32"><path d="M12 2 6 8h4v8h4V8h4z" fill="currentColor"/><path d="M4 20h16v2H4z" fill="currentColor"/></svg>
+			<span>Click to choose files</span>
+			<span class="text-muted">MP3 or M4A</span>
+		</label>
+		<input id="uploadFilesInput" name="files" type="file" accept="audio/mp3,audio/mp4,audio/x-m4a,.mp3,.m4a" multiple/>
+		<span id="upload-spinner" class="spinner" style="display:none;"></span>
+	</form>
+
+	<ul id="upload-summary">
+		<li th:each="r : ${uploadResults ?: {}}"
+			th:class="${#strings.toLowerCase(#strings.replace(r.status.name(), '_', '-'))}">
+			<span th:text="${r.filename}"/> — <span th:text="${r.message}"/>
+		</li>
+	</ul>
+	<div id="upload-confirm-actions" style="display:none;">
+		<input type="button" id="upload-confirm-submit" value="Submit"/>
+		<input type="button" id="upload-confirm-cancel" value="Cancel"/>
+		<span id="upload-confirm-spinner" class="spinner" style="display:none;"></span>
+	</div>
+
+	<form method="post" th:action="@{/albums/upload/temp}" id="tempForm" class="temp-files">
+		<h3>Temp folder</h3>
+		<p class="text-muted" th:text="${tempDirPath}"></p>
+		<p class="text-muted" th:if="${#lists.isEmpty(tempFiles)}">No files in the temp folder.</p>
+		<th:block th:unless="${#lists.isEmpty(tempFiles)}">
+		<label class="temp-files-all">
+			<input type="checkbox" id="temp-select-all"/>Select all
+		</label>
+		<ul id="temp-summary">
+			<li th:each="f : ${tempFiles}"
+				th:class="${#strings.toLowerCase(#strings.replace(f.status.name(), '_', '-'))}">
+				<label>
+					<input type="checkbox" name="temp-file" th:value="${f.filename}" th:checked="${f.status.name() == 'UPLOADED'}"/>
+					<span th:text="${f.filename}"/>:
+					<span th:if="${f.status.name() == 'UPLOADED'}"
+						th:text="${(f.artistName != null and f.artistName != '' ? f.artistName + ' - ' : '') + (f.albumTitle ?: '(unknown album)') + ' / ' + (f.title ?: f.filename)}"/>
+					<span th:unless="${f.status.name() == 'UPLOADED'}" th:text="${f.message}"/>
+				</label>
+			</li>
+		</ul>
+		<div class="temp-files-actions">
+			<input type="hidden" name="action" id="temp-action" value="UPLOAD"/>
+			<input type="submit" data-action="UPLOAD" value="Upload selected"/>
+			<input type="submit" data-action="DELETE" value="Delete selected"/>
+			<span id="temp-spinner" class="spinner" style="display:none;"></span>
+		</div>
+		</th:block>
+	</form>
+</div>
+
+<script>
+$(document).ready(function() {
+	var uploadForm = document.getElementById("uploadForm");
+	var fileInput = document.getElementById("uploadFilesInput");
+	var summary = $("#upload-summary");
+	var actions = $("#upload-confirm-actions");
+	var uploadSpinner = $("#upload-spinner");
+	var confirmSpinner = $("#upload-confirm-spinner");
+	var confirmButtons = $("#upload-confirm-submit, #upload-confirm-cancel");
+
+	if (summary.children().length === 0) {
+		summary.hide();
+	}
+
+	$(fileInput).on("change", function() {
+		if (fileInput.files.length === 0) {
+			return;
+		}
+
+		var formData = new FormData(uploadForm);
+		uploadSpinner.show();
+		$.ajax({
+			url: uploadForm.getAttribute("data-preview-url"),
+			type: "POST",
+			data: formData,
+			processData: false,
+			contentType: false
+		}).done(function(previews) {
+			showUploadPreview(previews);
+		}).fail(function() {
+			uploadForm.submit();
+		}).always(function() {
+			uploadSpinner.hide();
+		});
+	});
+
+	function showUploadPreview(previews) {
+		summary.empty();
+
+		previews = previews.slice().sort(function(a, b) {
+			return (a.status === "UPLOADED" ? 0 : 1) - (b.status === "UPLOADED" ? 0 : 1);
+		});
+
+		var albumCounts = {};
+		previews.forEach(function(p) {
+			if (p.albumTitle) {
+				albumCounts[p.albumTitle] = (albumCounts[p.albumTitle] || 0) + 1;
+			}
+		});
+		var mainAlbum = null;
+		var mainCount = 0;
+		Object.keys(albumCounts).forEach(function(album) {
+			if (albumCounts[album] > mainCount) {
+				mainAlbum = album;
+				mainCount = albumCounts[album];
+			}
+		});
+
+		previews.forEach(function(p) {
+			var li = $("<li></li>").addClass(p.status.toLowerCase().replace(/_/g, "-"));
+
+			if (p.status === "UPLOADED" && mainAlbum && p.albumTitle !== mainAlbum) {
+				li.addClass("album-mismatch");
+			}
+
+			var text = p.filename + ": ";
+			if (p.status === "UPLOADED") {
+				var artist = p.artistName ? p.artistName + " - " : "";
+				var album = p.albumTitle || "(unknown album)";
+				var title = p.title || p.filename;
+				text += artist + album + " / " + title;
+			} else {
+				text += p.message;
+			}
+
+			li.text(text);
+			summary.append(li);
+		});
+
+		summary.show();
+		actions.show();
+	}
+
+	$("#upload-confirm-cancel").on("click", function() {
+		actions.hide();
+		summary.empty().hide();
+		fileInput.value = "";
+		confirmButtons.show();
+		confirmSpinner.hide();
+	});
+
+	var tempCheckboxes = $("#temp-summary input[name=temp-file]");
+	var tempSelectAll = $("#temp-select-all");
+
+	function syncTempSelectAll() {
+		var checked = tempCheckboxes.filter(":checked").length;
+		tempSelectAll.prop("checked", checked === tempCheckboxes.length);
+		tempSelectAll.prop("indeterminate", checked > 0 && checked < tempCheckboxes.length);
+	}
+	syncTempSelectAll();
+
+	tempSelectAll.on("change", function() {
+		tempCheckboxes.prop("checked", tempSelectAll.prop("checked"));
+	});
+	tempCheckboxes.on("change", syncTempSelectAll);
+
+	var tempAction = $("#temp-action");
+	$("#tempForm input[data-action]").on("click", function() {
+		tempAction.val($(this).data("action"));
+	});
+	$("#tempForm").on("submit", function(e) {
+		var checked = tempCheckboxes.filter(":checked").length;
+		if (checked === 0) {
+			e.preventDefault();
+			return;
+		}
+		if (tempAction.val() === "DELETE" && !confirm("Delete " + checked + " file(s) from the temp folder?")) {
+			e.preventDefault();
+			return;
+		}
+		$("#tempForm input[data-action]").hide();
+		$("#temp-spinner").show();
+	});
+
+	$("#upload-confirm-submit").on("click", function() {
+		confirmButtons.hide();
+		confirmSpinner.show();
+		uploadForm.submit();
+	});
+});
+</script>

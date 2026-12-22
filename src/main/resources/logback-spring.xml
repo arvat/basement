@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <appender name="stdout" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss} [%thread] %-5level %logger{5} - %msg%n</pattern>
+        </encoder>
+    </appender>
+	
+	<appender name="file" class="ch.qos.logback.core.FileAppender">
+	    <file>console.log</file>
+	    <append>true</append>
+	    <immediateFlush>true</immediateFlush>
+	    <encoder>
+	      <pattern>%d{dd/MM/yy HH:mm:ss} [%thread] %-5level %logger{5} - %msg%n</pattern>
+	    </encoder>
+  	</appender>
+  
+    <root level="INFO">
+        <appender-ref ref="stdout" />
+        <appender-ref ref="file" />
+    </root>
+</configuration>

@@ -1,0 +1,19 @@
+<table class="user-list" th:if="${users.totalElements != 0}">
+	<tbody>
+		<tr th:each="u : ${users}">
+			<td class="user-list-username">
+				<a th:href="@{/users/{id}/view(id=${u.id})}" th:text="${u.username}"></a>
+			</td>
+			<td>
+				<span th:class="${u.enabled} ? 'status-badge status-enabled' : 'status-badge status-disabled'"
+					th:text="${u.enabled} ? #{enabled} : #{disabled}"></span>
+			</td>
+			<td class="user-list-roles">
+				<span class="genre-tag" th:each="role : ${u.roles}" th:text="${role.name}"></span>
+			</td>
+		</tr>
+	</tbody>
+</table>
+<p th:if="${users.totalElements == 0}" class="text-muted" th:text="#{emptyList}"></p>
+
+<div th:replace="~{component/grid :: pagination(${users}, null)}"></div>

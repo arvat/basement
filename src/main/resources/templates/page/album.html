@@ -1,0 +1,91 @@
+<div class="album-detail">
+	<div class="album-detail-header">
+		<div class="album-detail-cover">
+			<img th:if="${album.coverResource}" th:alt="${album.title}" th:src="@{/resource/{id}.jpg(id=${album.coverResource?.id})}" width="220" height="220"/>
+			<th:block th:unless="${album.coverResource}">
+				<img th:if="${currentUser.theme == 0}" alt="default cover" th:src="@{/img/default-cover.jpg}" width="220" height="220"/>
+				<img th:if="${currentUser.theme == 1}" alt="default cover" th:src="@{/img/default-cover-light.jpg}" width="220" height="220"/>
+			</th:block>
+		</div>
+		<div class="album-detail-info">
+			<h1 class="album-detail-title" th:text="${album.title}"></h1>
+			<p class="album-detail-meta">
+				<span th:if="${album.artistName}" th:text="${album.artistName}"></span>
+				<span th:if="${album.releaseYear}" th:text="'• ' + ${album.releaseYear}"></span>
+				<span th:text="'• ' + ${#lists.size(tracks)} + ' tracks'"></span>
+				<span th:if="${totalDuration}" th:text="'• ' + ${totalDuration}"></span>
+			</p>
+			<div class="album-detail-genres" th:unless="${#sets.isEmpty(album.genres)}">
+				<span class="genre-tag" th:each="genre : ${album.genres}" th:text="${genre.title}"></span>
+			</div>
+			<div class="album-actions">
+				<button type="button" class="album-play-btn album-play-btn-large" th:attr="data-id=${album.id}">
+					<svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+					<span>Play</span>
+				</button>
+				<div class="track-menu">
+					<button type="button" class="track-menu-btn" aria-label="More options">
+						<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>
+					</button>
+					<div class="track-menu-dropdown">
+						<form method="post" th:action="@{/albums}">
+							<input type="hidden" name="action" value="DOWNLOAD"/>
+							<input type="hidden" name="album-id" th:value="${album.id}"/>
+							<button type="submit">Download</button>
+						</form>
+						<th:block sec:authorize="hasAuthority('ROLE_UPLOAD_COVER')">
+							<form method="post" th:action="@{/albums/{id}/cover(id=${album.id})}" enctype="multipart/form-data">
+								<input type="file" name="file" accept="image/*" class="cover-upload-input" onchange="this.form.submit()"/>
+								<button type="button" onclick="this.previousElementSibling.click()">Upload cover</button>
+							</form>
+							<form method="post" th:if="${album.coverResource}" th:action="@{/albums/{id}/cover/delete(id=${album.id})}" onsubmit="return confirm('Are you sure you want to delete this cover?')">
+								<button type="submit" class="track-menu-danger">Delete cover</button>
+							</form>
+						</th:block>
+						<form th:if="${#strings.equals(album.uploadedBy, currentUser.username)}" method="post" th:action="@{/albums}" onsubmit="return confirm('Are you sure you want to delete this album?')">
+							<input type="hidden" name="action" value="DELETE"/>
+							<input type="hidden" name="album-id" th:value="${album.id}"/>
+							<button type="submit" class="track-menu-danger">Delete</button>
+						</form>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<table class="track-list">
+		<tbody>
+			<tr class="track-row" th:each="track, iter : ${tracks}" th:attr="data-id=${album.id},data-index=${iter.index}">
+				<td class="track-number" th:text="${iter.count}"></td>
+				<td class="track-title">
+					<span th:text="${track.title}"></span>
+					<span class="track-artist" th:if="${track.artist != NULL AND !#strings.equals(track.artist.name, album.artistName)}" th:text="${track.artist.name}"></span>
+				</td>
+				<td class="track-duration" th:text="${trackDurations[track.id]} ?: ''"></td>
+			</tr>
+		</tbody>
+	</table>
+	<p th:if="${#lists.isEmpty(tracks)}" class="text-muted" th:text="#{emptyList}"></p>
+</div>
+
+<script>
+$(document).ready(function() {
+	$(".track-menu-btn").on("click", function(e) {
+		e.stopPropagation();
+		var $dropdown = $(this).siblings(".track-menu-dropdown");
+		var wasOpen = $dropdown.hasClass("open");
+		$(".track-menu-dropdown").removeClass("open");
+		if (!wasOpen) {
+			$dropdown.addClass("open");
+		}
+	});
+
+	$(".track-menu-dropdown").on("click", function(e) {
+		e.stopPropagation();
+	});
+
+	$(document).on("click", function() {
+		$(".track-menu-dropdown").removeClass("open");
+	});
+});
+</script>

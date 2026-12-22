@@ -1,0 +1,346 @@
+databaseChangeLog:
+- changeSet:
+    id: 1
+    author: arvat
+    changes:
+    - createSequence:
+        sequenceName: hibernate_sequence
+- changeSet:
+    id: 2
+    author: arvat
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              primaryKey: true
+              primaryKeyName: resource_pkey
+            name: id
+            type: BIGSERIAL
+        - column:
+            name: type
+            type: TINYINT
+        - column:
+            name: path
+            type: VARCHAR(1024)
+        - column:
+            name: filename
+            type: VARCHAR(1024)
+        tableName: resource
+- changeSet:
+    id: 3
+    author: arvat
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              primaryKey: true
+              primaryKeyName: artist_pkey
+            name: id
+            type: BIGSERIAL
+        - column:
+            name: name
+            type: VARCHAR(255)
+        tableName: artist
+- changeSet:
+    id: 4
+    author: arvat
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              primaryKey: true
+              primaryKeyName: album_pkey
+            name: id
+            type: BIGSERIAL
+        - column:
+            name: title
+            type: VARCHAR(255)
+        - column:
+            name: artist_name
+            type: VARCHAR(255)
+        - column:
+            name: genre_id
+            type: BIGINT
+        - column:
+            name: cover_resource_id
+            type: BIGINT
+        - column:
+            name: release_year
+            type: int
+        - column:
+            name: bitrate
+            type: int
+        - column:
+            name: uploaded_by
+            type: VARCHAR(32)
+        tableName: album
+- changeSet:
+    id: 5
+    author: arvat
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              primaryKey: true
+              primaryKeyName: track_pkey
+            name: id
+            type: BIGSERIAL
+        - column:
+            name: artist_id
+            type: BIGINT
+        - column:
+            name: album_id
+            type: BIGINT
+        - column:
+            name: title
+            type: VARCHAR(255)
+        - column:
+            name: resource_id
+            type: BIGINT
+        - column:
+            name: number
+            type: int
+        - column:
+            name: comment
+            type: VARCHAR(255)
+        - column:
+            name: disc
+            type: VARCHAR(32)
+        tableName: track
+- changeSet:
+    id: 6
+    author: arvat
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              primaryKey: true
+              primaryKeyName: genre_pkey
+            name: id
+            type: BIGSERIAL
+        - column:
+            name: title
+            type: VARCHAR(128)
+        tableName: genre
+- changeSet:
+    id: 7
+    author: arvat
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              primaryKey: true
+              primaryKeyName: users_pkey
+            name: id
+            type: BIGSERIAL
+        - column:
+            name: username
+            type: VARCHAR(32)
+        - column:
+            name: password
+            type: VARCHAR(255)
+        - column:
+            name: token
+            type: VARCHAR(36)
+        - column:
+            name: invited_by
+            type: VARCHAR(32)
+        tableName: users
+- changeSet:
+    id: 8
+    author: arvat
+    changes:
+    - addUniqueConstraint:
+        columnNames: username
+        constraintName: const_users_username
+        tableName: users
+- changeSet:
+    id: 9
+    author: arvat
+    changes:
+    - createSequence:
+        sequenceName: users_sequence
+        startValue: 1000
+    - createSequence:
+        sequenceName: resource_sequence
+        startValue: 1000
+    - createSequence:
+        sequenceName: album_sequence
+        startValue: 1000
+    - createSequence:
+        sequenceName: artist_sequence
+        startValue: 1000
+    - createSequence:
+        sequenceName: genre_sequence
+        startValue: 1000
+    - createSequence:
+        sequenceName: track_sequence
+        startValue: 1000
+- changeSet:
+    id: 10
+    author: root
+    changes:
+    - addColumn:
+        columns:
+        - column:
+            name: theme
+            type: TINYINT
+            defaultValue: 0
+        - column:
+            name: winamp_skin
+            type: VARCHAR(32)
+        tableName: users
+- changeSet:
+    id: 11
+    author: arvat
+    changes:
+    - createTable:
+        tableName: album_genre
+        columns:
+        - column:
+            name: album_id
+            type: BIGINT
+        - column:
+            name: genre_id
+            type: BIGINT
+- changeSet:
+    id: 11a
+    author: arvat
+    changes:
+    - addNotNullConstraint:
+        tableName: album_genre
+        columnName: album_id
+        columnDataType: BIGINT
+    - addNotNullConstraint:
+        tableName: album_genre
+        columnName: genre_id
+        columnDataType: BIGINT
+- changeSet:
+    id: 12
+    author: arvat
+    changes:
+    - addPrimaryKey:
+        tableName: album_genre
+        columnNames: album_id, genre_id
+        constraintName: album_genre_pkey
+    - addForeignKeyConstraint:
+        baseTableName: album_genre
+        baseColumnNames: album_id
+        referencedTableName: album
+        referencedColumnNames: id
+        constraintName: fk_album_genre_album
+    - addForeignKeyConstraint:
+        baseTableName: album_genre
+        baseColumnNames: genre_id
+        referencedTableName: genre
+        referencedColumnNames: id
+        constraintName: fk_album_genre_genre
+- changeSet:
+    id: 13
+    author: arvat
+    changes:
+    - sql:
+        sql: INSERT INTO album_genre (album_id, genre_id) SELECT id, genre_id FROM album WHERE genre_id IS NOT NULL
+- changeSet:
+    id: 14
+    author: arvat
+    changes:
+    - dropColumn:
+        tableName: album
+        columnName: genre_id
+- changeSet:
+    id: 15
+    author: arvat
+    changes:
+    - addColumn:
+        tableName: users
+        columns:
+        - column:
+            name: enabled
+            type: BOOLEAN
+            defaultValueBoolean: true
+- changeSet:
+    id: 16
+    author: arvat
+    changes:
+    - createTable:
+        columns:
+        - column:
+            autoIncrement: true
+            constraints:
+              primaryKey: true
+              primaryKeyName: role_pkey
+            name: id
+            type: BIGSERIAL
+        - column:
+            name: name
+            type: VARCHAR(32)
+        tableName: role
+    - addUniqueConstraint:
+        columnNames: name
+        constraintName: const_role_name
+        tableName: role
+- changeSet:
+    id: 17
+    author: arvat
+    changes:
+    - createTable:
+        tableName: user_role
+        columns:
+        - column:
+            name: user_id
+            type: BIGINT
+        - column:
+            name: role_id
+            type: BIGINT
+- changeSet:
+    id: 18
+    author: arvat
+    changes:
+    - addNotNullConstraint:
+        tableName: user_role
+        columnName: user_id
+        columnDataType: BIGINT
+    - addNotNullConstraint:
+        tableName: user_role
+        columnName: role_id
+        columnDataType: BIGINT
+- changeSet:
+    id: 19
+    author: arvat
+    changes:
+    - addPrimaryKey:
+        tableName: user_role
+        columnNames: user_id, role_id
+        constraintName: user_role_pkey
+    - addForeignKeyConstraint:
+        baseTableName: user_role
+        baseColumnNames: user_id
+        referencedTableName: users
+        referencedColumnNames: id
+        constraintName: fk_user_role_user
+    - addForeignKeyConstraint:
+        baseTableName: user_role
+        baseColumnNames: role_id
+        referencedTableName: role
+        referencedColumnNames: id
+        constraintName: fk_user_role_role
+- changeSet:
+    id: 20
+    author: arvat
+    changes:
+    - createSequence:
+        sequenceName: role_sequence
+        startValue: 1000
